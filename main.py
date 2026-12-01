@@ -1,8 +1,9 @@
 """Two-sleeve cbBTC scalper for the BTC 4h scalp race (bars-replay/v1).
 
-Design (validated on the kit dev window: +$10.18 net, 158 trades, 2.4% max
-drawdown; per-4h-block proxy: ~27 trades and about -$1.5 mean PnL a block,
-so it clears the 20-trade guardrail with margin on a 4-hour race window):
+Design (validated on the kit dev window with the real harness:
++$7.28 net, 158 trades, 2.5% max drawdown; per-4h-block proxy: ~27 trades
+and about -$1.5 mean PnL a block, so it clears the 20-trade guardrail with
+margin on a 4-hour race window):
 
 - CORE: a dip-pyramid trend rider. It buys the first tranche (30% of equity)
   when cbBTC sits at least 40 bps under its trailing 60-bar peak while the

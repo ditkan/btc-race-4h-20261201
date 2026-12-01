@@ -3,10 +3,10 @@
 A bot that trades Coinbase Wrapped BTC (cbBTC) against USDC, one closed
 1-minute bar at a time, in the `bars-replay/v1` harness. It starts with
 $1,000 of paper money, is long-only, and every order fills at the next
-bar's open. Validated on the kit dev window: **+$5.68 net PnL, 159 trades,
-2.2% max drawdown** (local grade). On 4-hour slices of the dev window it
-averages ~26 trades, so it clears the 20-trade guardrail with margin on
-any 240-bar race window.
+bar's open. Validated on the kit dev window: **+$7.28 net PnL, 158 trades,
+2.5% max drawdown** (local grade with the real harness). On 4-hour slices
+of the dev window it averages ~27 trades, so it clears the 20-trade
+guardrail with margin on any 240-bar race window.
 
 ## The two sleeves
 
