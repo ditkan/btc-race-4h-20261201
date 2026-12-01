@@ -1,7 +1,7 @@
 """Two-sleeve cbBTC scalper for the BTC 4h scalp race (bars-replay/v1).
 
-Design (validated on the kit dev window: +$5.68 net, 159 trades, 2.2% max
-drawdown; per-4h-block proxy: ~26 trades and about -$1.3 mean PnL a block,
+Design (validated on the kit dev window: +$10.18 net, 158 trades, 2.4% max
+drawdown; per-4h-block proxy: ~27 trades and about -$1.5 mean PnL a block,
 so it clears the 20-trade guardrail with margin on a 4-hour race window):
 
 - CORE: a dip-pyramid trend rider. It buys the first tranche (30% of equity)
@@ -11,8 +11,9 @@ so it clears the 20-trade guardrail with margin on a 4-hour race window):
   +400 bps, trails the whole core out 250 bps under its peak gain, and cuts
   everything at -400 bps. It rides the drift up and steps aside when the
   trend turns against it.
-- SLEEVE: a micro-dip pace keeper. Small $120 lots buy 30 bp dips off the
-  trailing 5-bar peak and leave at +60/-60 bps or after 20 bars. On their
+- SLEEVE: a micro-dip pace keeper. Small $120 lots (up to 3 at once) buy
+  30 bp dips off the trailing 5-bar peak and leave at +60/-60 bps or after
+  40 bars. On their
   own they roughly break even; their job is trade count: together with a
   bar-count pace backstop (a lot whenever filled trades fall behind one per
   9 bars) they keep the entry above the 20-trade bar on any 240-bar window.
@@ -48,11 +49,11 @@ CORE_COOLDOWN_BARS = 5               # bars to wait after the core is sold out
 
 # Sleeve (micro-dip pace keeper).
 SLEEVE_NOTIONAL = 120_000_000        # $120 a lot, safely above the $100 sell floor
-SLEEVE_MAX_LOTS = 2
+SLEEVE_MAX_LOTS = 3
 SLEEVE_DIP_BPS = 30                  # buy 30 bp dips off the trailing 5-bar peak
 SLEEVE_TP_BPS = 60
 SLEEVE_STOP_BPS = 60
-SLEEVE_HOLD_BARS = 20
+SLEEVE_HOLD_BARS = 40
 
 # Pace backstop: one filled trade per 9 bars, less a slack of 2.
 PACE_PER_BARS = 9
@@ -97,7 +98,7 @@ class Bot:
         self.last_core_exit = -10 ** 9
 
     # -- fills -----------------------------------------------------------
-    def apply_fills(self, batch):
+    def apply_fills(self, batch, seq):
         for fill in batch.get("fills", []):
             if fill.get("status") != "filled":
                 self.pending.pop(fill.get("client_id"), None)
@@ -108,7 +109,11 @@ class Bot:
             self.filled_trades += 1
             qty = int(fill["qty"])
             if kind == "buy":
-                lot = Lot(qty, int(fill["price"]), int(fill["fill_bar"]))
+                # NOTE: fill_bar/decided_bar in the protocol are bar TIMES in
+                # milliseconds, not sequence numbers. The lot's age is counted
+                # in batches, so record the sequence of the batch that
+                # carries the fill (that is the bar it filled on).
+                lot = Lot(qty, int(fill["price"]), seq)
                 if tag == "core":
                     self.core_lots.append(lot)
                 else:
@@ -145,7 +150,7 @@ class Bot:
 
     # -- the batch -------------------------------------------------------
     def on_batch(self, state, batch):
-        self.apply_fills(batch)
+        self.apply_fills(batch, state.seq)
         if state.warming_up:
             return []
         self.scored_bars += 1
